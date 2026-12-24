@@ -4,77 +4,84 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sweet Corn Farm</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body { margin:0; font-family: Arial, sans-serif; background:#fffbe6; }
-h1 { color:#2e7d32; text-align:center; padding:24px 16px 8px; }
-.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; padding:16px; max-width:1000px; margin:0 auto; }
-.card { background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,0.12); display:flex; flex-direction:column; }
-.card img { width:100%; height:160px; object-fit:cover; }
-.card .body { padding:12px 14px; display:flex; flex-direction:column; gap:6px; flex:1; }
-.card h3 { margin:0; color:#222; font-size:16px; }
-.card p { margin:0; color:#555; font-size:13px; line-height:1.5; flex:1; }
-.price { color:#e67e22; font-weight:bold; font-size:15px; }
-.order-btn { margin-top:8px; text-align:center; background:#2e7d32; color:#fff; text-decoration:none; padding:10px; border-radius:8px; font-size:14px; }
-.order-btn:hover { background:#256428; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#fffbe6; color:#222; }
+  h1 { text-align:center; color:#2e7d32; padding:24px 16px 8px; margin:0; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:20px; padding:24px; max-width:1100px; margin:0 auto; }
+  .card { background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,0.1); display:flex; flex-direction:column; }
+  .card img { width:100%; height:160px; object-fit:cover; background:#eee; }
+  .card-body { padding:14px 16px 18px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .card-body h2 { margin:0; font-size:18px; color:#2e7d32; }
+  .card-body p { margin:0; font-size:14px; color:#444; flex:1; }
+  .price { color:#e65100; font-weight:bold; font-size:16px; }
+  .order-btn { display:inline-block; text-align:center; margin-top:8px; background:#2e7d32; color:#ffffff; text-decoration:none; padding:10px 14px; border-radius:8px; font-weight:bold; }
+  .order-btn:hover { background:#256428; }
+  #status { text-align:center; padding:20px; color:#666; }
 </style>
 </head>
 <body>
 <h1>Sweet Corn Farm</h1>
-<div class="grid" id="products">Loading...</div>
+<div id="status">Loading products...</div>
+<div class="grid" id="productGrid"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const WHATSAPP = '2348023392065'; // temporary number, change later
-
-const supabaseUrl = 'https://knrtmbzenovjxwflljff.supabase.co';
-const supabaseKey = 'sb_publishable_RJ0AnX7Cn8DsyjgUU9FnFw_-ibrDcEv';
-const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+const WHATSAPP = '2348023392065';
+const db = window.supabase.createClient(
+  'https://knrtmbzenovjxwflljff.supabase.co',
+  'sb_publishable_RJ0AnX7Cn8DsyjgUU9FnFw_-ibrDcEv'
+);
 
 function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str == null ? '' : String(str);
-  return div.innerHTML;
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
 }
 
 async function loadProducts() {
-  const container = document.getElementById('products');
-  const { data, error } = await supabase.from('products').select('*');
+  const statusEl = document.getElementById('status');
+  const grid = document.getElementById('productGrid');
+  const { data, error } = await db.from('products').select('*');
 
   if (error) {
-    container.textContent = 'Could not load products.';
+    statusEl.textContent = 'Could not load products.';
+    console.error(error);
     return;
   }
 
   if (!data || data.length === 0) {
-    container.textContent = 'No products yet.';
+    statusEl.textContent = 'No products available right now.';
     return;
   }
 
-  container.innerHTML = '';
-  data.forEach(function(product) {
+  statusEl.style.display = 'none';
+
+  grid.innerHTML = data.map(function(product) {
     const name = escapeHtml(product.name);
     const description = escapeHtml(product.description);
     const price = escapeHtml(product.price);
     const imageUrl = escapeHtml(product.image_url);
-
-    const message = encodeURIComponent('Hello, I want to order ' + (product.name || ''));
+    const message = encodeURIComponent('Hello, I want to order ' + product.name);
     const waLink = 'https://wa.me/' + WHATSAPP + '?text=' + message;
 
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML =
+    return '<div class="card">' +
       '<img src="' + imageUrl + '" alt="' + name + '">' +
-      '<div class="body">' +
-        '<h3>' + name + '</h3>' +
+      '<div class="card-body">' +
+        '<h2>' + name + '</h2>' +
         '<p>' + description + '</p>' +
-        '<span class="price">\u20A6' + price + '</span>' +
+        '<div class="price">₦' + price + '</div>' +
         '<a class="order-btn" href="' + waLink + '" target="_blank" rel="noopener">Order on WhatsApp</a>' +
-      '</div>';
-    container.appendChild(card);
-  });
+      '</div>' +
+    '</div>';
+  }).join('');
 }
 
 loadProducts();
 </script>
 </body>
 </html>
+
