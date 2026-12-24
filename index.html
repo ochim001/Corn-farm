@@ -5,28 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sweet Corn Farm</title>
 <style>
-  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#fffbe6; color:#222; }
-  h1 { text-align:center; color:#2e7d32; padding:24px 16px 8px; margin:0; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:20px; padding:24px; max-width:1100px; margin:0 auto; }
-  .card { background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,0.1); display:flex; flex-direction:column; }
-  .card img { width:100%; height:160px; object-fit:cover; background:#eee; }
-  .card-body { padding:14px 16px 18px; display:flex; flex-direction:column; gap:6px; flex:1; }
-  .card-body h2 { margin:0; font-size:18px; color:#2e7d32; }
-  .card-body p { margin:0; font-size:14px; color:#444; flex:1; }
-  .price { color:#e65100; font-weight:bold; font-size:16px; }
-  .order-btn { display:inline-block; text-align:center; margin-top:8px; background:#2e7d32; color:#ffffff; text-decoration:none; padding:10px 14px; border-radius:8px; font-weight:bold; }
+  body { margin:0; font-family: Arial, sans-serif; background:#fffbe6; color:#222; }
+  header { background:#2e7d32; color:#fff; padding:24px 16px; text-align:center; }
+  header h1 { margin:0; font-size:28px; }
+  header p { margin:8px 0 0; font-size:14px; }
+  main { max-width:1000px; margin:0 auto; padding:24px 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid #eee; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
+  .card img { width:100%; height:160px; object-fit:cover; background:#f0ead6; }
+  .card-body { padding:12px; display:flex; flex-direction:column; flex:1; }
+  .card-body h3 { margin:0 0 6px; font-size:17px; }
+  .card-body p { font-size:13px; color:#555; flex:1; margin:0 0 10px; }
+  .price { color:#d2691e; font-weight:bold; font-size:16px; margin-bottom:10px; }
+  .order-btn { background:#2e7d32; color:#fff; text-decoration:none; text-align:center; padding:10px; border-radius:6px; font-size:14px; }
   .order-btn:hover { background:#256428; }
-  #status { text-align:center; padding:20px; color:#666; }
+  section.info { margin-top:40px; padding-top:20px; border-top:1px solid #e0d9b8; }
+  section.info h2 { font-size:19px; color:#2e7d32; margin-bottom:6px; }
+  section.info p { font-size:14px; line-height:1.6; color:#333; margin:0 0 24px; }
+  footer { text-align:center; padding:20px; background:#2e7d32; color:#fff; font-size:13px; }
+  footer a { color:#fff; font-weight:bold; }
+  #status { font-size:13px; color:#777; text-align:center; }
 </style>
 </head>
 <body>
-<h1>Sweet Corn Farm</h1>
-<div id="status">Loading products...</div>
-<div class="grid" id="productGrid"></div>
+
+<header>
+  <h1>Sweet Corn Farm</h1>
+  <p>Fresh sweet corn, straight from our farm to you</p>
+</header>
+
+<main>
+  <p id="status">Loading products...</p>
+  <div class="grid" id="productGrid"></div>
+
+  <section class="info">
+    <h2>About us</h2>
+    <p>Sweet Corn Farm grows fresh sweet corn and sells straight from the farm. All orders are placed via WhatsApp.</p>
+
+    <h2>Delivery</h2>
+    <p>Delivery is arranged after you order on WhatsApp. Fees depend on your location.</p>
+
+    <h2>Returns and refunds</h2>
+    <p>Please report any problem within 24 hours of receiving your order.</p>
+
+    <h2>Payment</h2>
+    <p>Payment is made after confirming your order on WhatsApp.</p>
+
+    <h2>Privacy</h2>
+    <p>Your details are only used to process your order and are never sold.</p>
+  </section>
+</main>
+
+<footer>
+  <p><a href="https://wa.me/2348023392065?text=Hello">Contact us on WhatsApp</a></p>
+  <p>&copy; Sweet Corn Farm 2026</p>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const WHATSAPP = '2348023392065';
+
 const db = window.supabase.createClient(
   'https://knrtmbzenovjxwflljff.supabase.co',
   'sb_publishable_RJ0AnX7Cn8DsyjgUU9FnFw_-ibrDcEv'
@@ -35,53 +73,56 @@ const db = window.supabase.createClient(
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';
   return String(str)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 async function loadProducts() {
-  const statusEl = document.getElementById('status');
   const grid = document.getElementById('productGrid');
+  const status = document.getElementById('status');
   const { data, error } = await db.from('products').select('*');
 
   if (error) {
-    statusEl.textContent = 'Could not load products.';
+    status.textContent = 'Could not load products right now.';
     console.error(error);
     return;
   }
 
   if (!data || data.length === 0) {
-    statusEl.textContent = 'No products available right now.';
+    status.textContent = 'No products available yet.';
     return;
   }
 
-  statusEl.style.display = 'none';
+  status.remove();
 
-  grid.innerHTML = data.map(function(product) {
-    const name = escapeHtml(product.name);
-    const description = escapeHtml(product.description);
-    const price = escapeHtml(product.price);
-    const imageUrl = escapeHtml(product.image_url);
-    const message = encodeURIComponent('Hello, I want to order ' + product.name);
+  grid.innerHTML = data.map(function(p) {
+    const name = escapeHtml(p.name);
+    const desc = escapeHtml(p.description);
+    const price = escapeHtml(p.price);
+    const img = escapeHtml(p.image_url);
+    const message = encodeURIComponent('Hello, I want to order ' + p.name);
     const waLink = 'https://wa.me/' + WHATSAPP + '?text=' + message;
 
-    return '<div class="card">' +
-      '<img src="' + imageUrl + '" alt="' + name + '">' +
-      '<div class="card-body">' +
-        '<h2>' + name + '</h2>' +
-        '<p>' + description + '</p>' +
-        '<div class="price">₦' + price + '</div>' +
-        '<a class="order-btn" href="' + waLink + '" target="_blank" rel="noopener">Order on WhatsApp</a>' +
-      '</div>' +
-    '</div>';
+    return '' +
+      '<div class="card">' +
+        '<img src="' + img + '" alt="' + name + '">' +
+        '<div class="card-body">' +
+          '<h3>' + name + '</h3>' +
+          '<p>' + desc + '</p>' +
+          '<div class="price">₦' + price + '</div>' +
+          '<a class="order-btn" href="' + waLink + '" target="_blank" rel="noopener">Order on WhatsApp</a>' +
+        '</div>' +
+      '</div>';
   }).join('');
 }
 
 loadProducts();
 </script>
+
 </body>
 </html>
+
 
